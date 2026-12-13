@@ -1,0 +1,57 @@
+# Serves the React app and forwards each /api path to the service that owns it.
+# Values like ${USER_SERVICE_URL} come from the container's environment variables.
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Docker's built-in DNS. Looking names up per request means nginx still starts
+    # even if a service container isn't running yet.
+    resolver ${DNS_RESOLVER} valid=10s ipv6=off;
+
+    set $user_service     ${USER_SERVICE_URL};
+    set $station_service  ${STATION_SERVICE_URL};
+    set $booking_service  ${BOOKING_SERVICE_URL};
+    set $charging_service ${CHARGING_SERVICE_URL};
+
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 30s;
+
+    location /api/auth          { proxy_pass $user_service; }
+    location /api/users         { proxy_pass $user_service; }
+    location /api/vehicles      { proxy_pass $user_service; }
+    location /api/stations      { proxy_pass $station_service; }
+    location /api/bookings      { proxy_pass $booking_service; }
+    location /api/sessions      { proxy_pass $charging_service; }
+    location /api/notifications { proxy_pass $charging_service; }
+
+    # Friendly JSON when a service is down (the UI shows this message).
+    error_page 502 503 504 = @service_down;
+    location @service_down {
+        default_type application/json;
+        return 503 '{"message":"This service is not running yet. Please try again in a moment."}';
+    }
+
+    # Built files have hashed names, so they can be cached for a long time.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # Any other path loads the React app.
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+    }
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+}

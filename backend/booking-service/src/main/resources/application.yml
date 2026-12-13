@@ -1,0 +1,29 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: booking-service
+  datasource:
+    # The database is created automatically if it does not exist yet.
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/chargeway_bookings?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:chargeway}
+    password: ${DB_PASSWORD:chargeway}
+  jpa:
+    hibernate:
+      ddl-auto: update   # creates/updates tables from the @Entity classes
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+chargeway:
+  jwt:
+    # Must be the same in all four services. Change it for anything beyond local use.
+    secret: ${JWT_SECRET:chargeway-local-dev-secret-change-me-2026}
+  public-paths: /api/bookings/health
+  health-path: /api/bookings/health
+  services:
+    user-url: ${USER_SERVICE_URL:http://localhost:8081}
+    station-url: ${STATION_SERVICE_URL:http://localhost:8082}

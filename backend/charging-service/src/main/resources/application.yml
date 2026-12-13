@@ -1,0 +1,31 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: charging-service
+  datasource:
+    # The database is created automatically if it does not exist yet.
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/chargeway_charging?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:chargeway}
+    password: ${DB_PASSWORD:chargeway}
+  jpa:
+    hibernate:
+      ddl-auto: update   # creates/updates tables from the @Entity classes
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+chargeway:
+  jwt:
+    # Must be the same in all four services. Change it for anything beyond local use.
+    secret: ${JWT_SECRET:chargeway-local-dev-secret-change-me-2026}
+  public-paths: /api/sessions/health
+  health-path: /api/sessions/health
+  services:
+    booking-url: ${BOOKING_SERVICE_URL:http://localhost:8083}
+  demo-history-user-id: 1   # adds sample past sessions for the demo user (id 1) on first start
+  simulation:
+    speed: 30   # 1 real second = 30 seconds of charging, so a demo session finishes in 1–2 minutes
