@@ -35,15 +35,13 @@ RUN addgroup -S chargeway && adduser -S chargeway -G chargeway
 COPY --from=build /src/charging-service/target/charging-service.jar app.jar
 USER chargeway
 
-# ---- Default settings (override with: docker run -e NAME=value ...) ----
-# DB_HOST must be the name of your MySQL container on the shared network.
-ENV DB_HOST=mysql \
-    DB_PORT=3306 \
-    DB_USERNAME=chargeway \
-    DB_PASSWORD=chargeway \
-    JWT_SECRET=chargeway-local-dev-secret-change-me-2026 \
-    BOOKING_SERVICE_URL=http://booking-service:8083 \
-    JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+# ---- Settings ----
+# No passwords or keys are stored in this image.
+#   * Secrets (DB password, JWT secret) are read at start-up from files in
+#     /run/secrets/  -> see "secrets:" in docker-compose.yml
+#   * Other settings (DB host/user, service URLs, allowed origins) come from
+#     env/backend.env -> see "env_file:" in docker-compose.yml
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 
 EXPOSE 8084
 
