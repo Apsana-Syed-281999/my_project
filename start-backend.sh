@@ -4,6 +4,11 @@
 set -e
 cd "$(dirname "$0")/backend"
 
+# Local development values only (Docker uses the files in secrets/ instead).
+# Matches the user created by database/local-dev-user.sql.
+export DB_PASSWORD="${DB_PASSWORD:-chargeway}"
+export JWT_SECRET="${JWT_SECRET:-chargeway-local-dev-secret-change-me-2026}"
+
 echo "▶ Building services (first run downloads dependencies, takes a few minutes)…"
 mvn -q clean install -DskipTests
 
