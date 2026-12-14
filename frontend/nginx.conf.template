@@ -17,7 +17,12 @@ server {
     set $charging_service ${CHARGING_SERVICE_URL};
 
     proxy_http_version 1.1;
-    proxy_set_header Host              $host;
+    # The browser only ever talks to nginx, so to the services every call is
+    # same-origin. Drop the browser's Origin header so Spring doesn't treat calls
+    # as cross-site (CORS) and reject POSTs with 403 "Invalid CORS request".
+    proxy_set_header Origin            "";
+    # $http_host keeps the port (e.g. 3.95.162.250:8080); $host would drop it.
+    proxy_set_header Host              $http_host;
     proxy_set_header X-Real-IP         $remote_addr;
     proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
