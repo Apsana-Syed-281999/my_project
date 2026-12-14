@@ -1,0 +1,133 @@
+# ChargeWay: the full app with one command. Images are PULLED from your registry.
+#   First time:  cp .env.example .env         (set REGISTRY and TAG)
+#                ./create-secrets.sh          (creates the 3 files in secrets/)
+#                docker login ...             (only if the registry is private)
+#   Start:       docker compose up -d         (pulls missing images, then starts)
+#   Update:      docker compose pull && docker compose up -d
+#   Open:        http://localhost:8080
+#   Stop:        docker compose down          (add -v to also delete the database data)
+#
+# Images are built and pushed separately with ./push-images.sh
+#   ${REGISTRY}/chargeway-<name>:${TAG}  e.g. docker.io/apsana/chargeway-user:v1
+#
+# Where settings come from:
+#   secrets/*.txt   -> passwords + JWT secret, mounted as files in /run/secrets/
+#   env/*.env       -> normal settings (DB host/user, service URLs ...)
+#   Dockerfiles     -> no secrets at all
+#
+# Networks:
+#   frontend-net  browser-facing: frontend (nginx) + the 4 services
+#   backend-net   private (internal): the 4 services + MySQL. No internet,
+#                 and MySQL can't be reached from outside the server.
+
+name: chargeway
+
+services:
+  # ---------- database ----------
+  mysql:
+    image: ${REGISTRY:?Set REGISTRY in .env}/chargeway-mysql:${TAG:-latest}
+    container_name: mysql
+    restart: unless-stopped
+    env_file: ./env/mysql.env
+    secrets:
+      - db_root_password
+      - db_password
+    volumes:
+      - db-data:/var/lib/mysql
+    networks: [backend-net]
+    # No "ports:" on purpose. Open a MySQL shell with:
+    #   docker exec -it mysql mysql -u chargeway -p
+
+  # ---------- backend services ----------
+  user-service:
+    image: ${REGISTRY:?Set REGISTRY in .env}/chargeway-user:${TAG:-latest}
+    container_name: user-service
+    restart: unless-stopped
+    env_file: ./env/backend.env
+    secrets: [db_password, jwt_secret]
+    ports:
+      - "8081:8081"          # optional, for testing the API directly
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [frontend-net, backend-net]
+
+  station-service:
+    image: ${REGISTRY:?Set REGISTRY in .env}/chargeway-station:${TAG:-latest}
+    container_name: station-service
+    restart: unless-stopped
+    env_file: ./env/backend.env
+    secrets: [db_password, jwt_secret]
+    ports:
+      - "8082:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [frontend-net, backend-net]
+
+  booking-service:
+    image: ${REGISTRY:?Set REGISTRY in .env}/chargeway-booking:${TAG:-latest}
+    container_name: booking-service
+    restart: unless-stopped
+    env_file: ./env/backend.env
+    secrets: [db_password, jwt_secret]
+    ports:
+      - "8083:8083"
+    depends_on:
+      user-service:
+        condition: service_healthy
+      station-service:
+        condition: service_healthy
+    networks: [frontend-net, backend-net]
+
+  charging-service:
+    image: ${REGISTRY:?Set REGISTRY in .env}/chargeway-charging:${TAG:-latest}
+    container_name: charging-service
+    restart: unless-stopped
+    env_file: ./env/backend.env
+    secrets: [db_password, jwt_secret]
+    ports:
+      - "8084:8084"
+    depends_on:
+      # waits for user-service too, so the demo user (id 1) exists before sample history is added
+      user-service:
+        condition: service_healthy
+      booking-service:
+        condition: service_healthy
+    networks: [frontend-net, backend-net]
+
+  # ---------- frontend ----------
+  frontend:
+    image: ${REGISTRY:?Set REGISTRY in .env}/chargeway-frontend:${TAG:-latest}
+    container_name: frontend
+    restart: unless-stopped
+    # No env_file: it has no secrets, and its defaults (service URLs) are in its Dockerfile.
+    ports:
+      - "8080:80"            # the only port you need: http://localhost:8080
+    depends_on:
+      - user-service
+      - station-service
+      - booking-service
+      - charging-service
+    networks: [frontend-net]  # can't see MySQL at all
+
+networks:
+  frontend-net:
+    name: chargeway-frontend-net
+  backend-net:
+    name: chargeway-backend-net
+    internal: true           # private: no outside access in or out
+
+volumes:
+  db-data:
+    name: chargeway-db-data  # new volume, so MySQL starts fresh with the new secrets
+
+# Each secret is a file on the server. Inside a container it appears as
+# /run/secrets/<name>  (e.g. /run/secrets/db_password), readable only there.
+secrets:
+  db_root_password:
+    file: ./secrets/db_root_password.txt
+  db_password:
+    file: ./secrets/db_password.txt
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt
