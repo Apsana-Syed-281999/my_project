@@ -61,7 +61,12 @@ export async function api(path, { method = 'GET', body } = {}) {
       session.clear();
       window.dispatchEvent(new Event('chargeway:logout'));
     }
-    const fallback = response.status >= 500 ? 'The service is not available right now. Please try again.' : `Request failed (${response.status})`;
+    const fallback =
+      response.status >= 500
+        ? 'The service is not available right now. Please try again.'
+        : response.status === 403
+          ? 'The server blocked this request (403). Check the proxy/CORS settings.'
+          : `Request failed (${response.status})`;
     throw new ApiError(data?.message || fallback, response.status);
   }
   return data;
