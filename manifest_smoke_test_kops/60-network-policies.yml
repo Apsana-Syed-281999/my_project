@@ -1,0 +1,298 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: chargeway
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-cluster-dns
+  namespace: chargeway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: chargeway
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - protocol: TCP
+      port: 53
+    - protocol: UDP
+      port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-user-service
+  namespace: chargeway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: user-service
+      app.kubernetes.io/part-of: chargeway
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: frontend
+          app.kubernetes.io/part-of: chargeway
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: booking-service
+          app.kubernetes.io/part-of: chargeway
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: charging-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8081
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: mysql
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 3306
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-station-service
+  namespace: chargeway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: station-service
+      app.kubernetes.io/part-of: chargeway
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: frontend
+          app.kubernetes.io/part-of: chargeway
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: booking-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8082
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: mysql
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 3306
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-booking-service
+  namespace: chargeway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: booking-service
+      app.kubernetes.io/part-of: chargeway
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: frontend
+          app.kubernetes.io/part-of: chargeway
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: charging-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8083
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: mysql
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 3306
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: user-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8081
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: station-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8082
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-charging-service
+  namespace: chargeway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: charging-service
+      app.kubernetes.io/part-of: chargeway
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: frontend
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8084
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: mysql
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 3306
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: booking-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8083
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: user-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8081
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend
+  namespace: chargeway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+      app.kubernetes.io/part-of: chargeway
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  # Frontend TCP/80 only. Restrict external clients at the AWS load balancer.
+  - ports:
+    - protocol: TCP
+      port: 80
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: user-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8081
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: station-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8082
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: booking-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8083
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: charging-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 8084
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mysql
+  namespace: chargeway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+      app.kubernetes.io/part-of: chargeway
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: user-service
+          app.kubernetes.io/part-of: chargeway
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: station-service
+          app.kubernetes.io/part-of: chargeway
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: booking-service
+          app.kubernetes.io/part-of: chargeway
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: charging-service
+          app.kubernetes.io/part-of: chargeway
+    ports:
+    - protocol: TCP
+      port: 3306
+

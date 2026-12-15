@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: chargeway-budget
+  namespace: chargeway
+spec:
+  hard:
+    requests.cpu: '10'
+    requests.memory: 16Gi
+    limits.cpu: '32'
+    limits.memory: 24Gi
+    pods: '40'
+    persistentvolumeclaims: '2'
+    requests.storage: 40Gi
+
