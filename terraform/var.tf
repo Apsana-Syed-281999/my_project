@@ -14,11 +14,7 @@ variable "admin_cidr" {
   type        = string
 }
 
-variable "kubernetes_version" {
-  description = "Optionally pin a supported Kubernetes minor version; null lets EKS choose its default."
-  type        = string
-  default     = null
-}
+
 
 variable "frontend_client_cidr" {
   description = "Trusted public IPv4 CIDR that may access the lab ALB (use your browser's public IPv4 plus /32)."
