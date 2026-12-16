@@ -4,17 +4,13 @@ resource "aws_security_group" "alb" {
   description = "Security group for the public ChargeWay ALB"
   vpc_id      = var.vpc_id
 
-  dynamic "ingress" {
-    for_each = [80]
-
-    content {
+  ingress {
       description = "Frontend HTTP from the trusted client network"
       protocol    = "tcp"
-      from_port   = ingress.value
-      to_port     = ingress.value
+      from_port   = 80
+      to_port     = 80
       cidr_blocks = [var.frontend_client_cidr]
     }
-  }
 
   egress {
     description     = "Forward requests and health checks to the worker NodePort"
