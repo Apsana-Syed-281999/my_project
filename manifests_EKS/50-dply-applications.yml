@@ -1,0 +1,809 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: chargeway
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: user-service
+      app.kubernetes.io/part-of: chargeway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: user-service
+        app.kubernetes.io/part-of: chargeway
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: user-service
+            app.kubernetes.io/part-of: chargeway
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: user-service
+            app.kubernetes.io/part-of: chargeway
+      containers:
+      - name: user-service
+        image: apsanadevops/chargeway:chargeway-user
+        ports:
+        - name: http
+          containerPort: 8081
+        envFrom:
+        - configMapRef:
+            name: chargeway-backend
+        resources:
+          requests:
+            cpu: 250m
+            memory: 384Mi
+          limits:
+            cpu: '1'
+            memory: 768Mi
+        readinessProbe:
+          httpGet:
+            path: /api/auth/health
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+          timeoutSeconds: 2
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60
+          timeoutSeconds: 2
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          failureThreshold: 5
+          timeoutSeconds: 2
+        volumeMounts:
+        - &id001
+          name: runtime-secrets
+          mountPath: /run/secrets
+          readOnly: true
+      volumes:
+      - name: runtime-secrets
+        projected:
+          sources:
+          - secret:
+              name: chargeway-db
+              items:
+              - key: db_password
+                path: db_password
+          - secret:
+              name: chargeway-app
+              items:
+              - key: jwt_secret
+                path: jwt_secret
+      initContainers:
+      - name: wait-for-mysql
+        image: apsanadevops/chargeway:chargeway-mysql
+        command:
+        - sh
+        - -ec
+        - while ! MYSQL_PWD="$(cat /run/secrets/db_password)" mysql --protocol=TCP --host="$DB_HOST" --port="$DB_PORT"
+          --user="$DB_USERNAME" --connect-timeout=2 --execute="SELECT 1" >/dev/null 2>&1; do echo "Waiting
+          for MySQL"; sleep 3; done
+        envFrom:
+        - configMapRef:
+            name: chargeway-backend
+        volumeMounts:
+        - *id001
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: chargeway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: user-service
+    app.kubernetes.io/part-of: chargeway
+  ports:
+  - name: http
+    port: 8081
+    targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: user-service
+  namespace: chargeway
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: user-service
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 65
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: user-service
+  namespace: chargeway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: user-service
+      app.kubernetes.io/part-of: chargeway
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: station-service
+  namespace: chargeway
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: station-service
+      app.kubernetes.io/part-of: chargeway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: station-service
+        app.kubernetes.io/part-of: chargeway
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: station-service
+            app.kubernetes.io/part-of: chargeway
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: station-service
+            app.kubernetes.io/part-of: chargeway
+      containers:
+      - name: station-service
+        image: apsanadevops/chargeway:chargeway-station
+        ports:
+        - name: http
+          containerPort: 8082
+        envFrom:
+        - configMapRef:
+            name: chargeway-backend
+        resources:
+          requests:
+            cpu: 250m
+            memory: 384Mi
+          limits:
+            cpu: '1'
+            memory: 768Mi
+        readinessProbe:
+          httpGet:
+            path: /api/stations/health
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+          timeoutSeconds: 2
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60
+          timeoutSeconds: 2
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          failureThreshold: 5
+          timeoutSeconds: 2
+        volumeMounts:
+        - &id001
+          name: runtime-secrets
+          mountPath: /run/secrets
+          readOnly: true
+      volumes:
+      - name: runtime-secrets
+        projected:
+          sources:
+          - secret:
+              name: chargeway-db
+              items:
+              - key: db_password
+                path: db_password
+          - secret:
+              name: chargeway-app
+              items:
+              - key: jwt_secret
+                path: jwt_secret
+      initContainers:
+      - name: wait-for-mysql
+        image: apsanadevops/chargeway:chargeway-mysql
+        command:
+        - sh
+        - -ec
+        - while ! MYSQL_PWD="$(cat /run/secrets/db_password)" mysql --protocol=TCP --host="$DB_HOST" --port="$DB_PORT"
+          --user="$DB_USERNAME" --connect-timeout=2 --execute="SELECT 1" >/dev/null 2>&1; do echo "Waiting
+          for MySQL"; sleep 3; done
+        envFrom:
+        - configMapRef:
+            name: chargeway-backend
+        volumeMounts:
+        - *id001
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: station-service
+  namespace: chargeway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: station-service
+    app.kubernetes.io/part-of: chargeway
+  ports:
+  - name: http
+    port: 8082
+    targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: station-service
+  namespace: chargeway
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: station-service
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 65
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: station-service
+  namespace: chargeway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: station-service
+      app.kubernetes.io/part-of: chargeway
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-service
+  namespace: chargeway
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: booking-service
+      app.kubernetes.io/part-of: chargeway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: booking-service
+        app.kubernetes.io/part-of: chargeway
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: booking-service
+            app.kubernetes.io/part-of: chargeway
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: booking-service
+            app.kubernetes.io/part-of: chargeway
+      containers:
+      - name: booking-service
+        image: apsanadevops/chargeway:chargeway-booking
+        ports:
+        - name: http
+          containerPort: 8083
+        envFrom:
+        - configMapRef:
+            name: chargeway-backend
+        resources:
+          requests:
+            cpu: 250m
+            memory: 384Mi
+          limits:
+            cpu: '1'
+            memory: 768Mi
+        readinessProbe:
+          httpGet:
+            path: /api/bookings/health
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+          timeoutSeconds: 2
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60
+          timeoutSeconds: 2
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          failureThreshold: 5
+          timeoutSeconds: 2
+        volumeMounts:
+        - name: runtime-secrets
+          mountPath: /run/secrets
+          readOnly: true
+      volumes:
+      - name: runtime-secrets
+        projected:
+          sources:
+          - secret:
+              name: chargeway-db
+              items:
+              - key: db_password
+                path: db_password
+          - secret:
+              name: chargeway-app
+              items:
+              - key: jwt_secret
+                path: jwt_secret
+      initContainers:
+      - name: wait-for-upstream
+        image: apsanadevops/chargeway:chargeway-booking
+        command:
+        - sh
+        - -ec
+        - 'until wget -q -T 3 -O /dev/null http://user-service.chargeway.svc.cluster.local:8081/api/auth/health;
+          do echo "Waiting for user-service"; sleep 3; done
+
+          until wget -q -T 3 -O /dev/null http://station-service.chargeway.svc.cluster.local:8082/api/stations/health;
+          do echo "Waiting for station-service"; sleep 3; done'
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-service
+  namespace: chargeway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: booking-service
+    app.kubernetes.io/part-of: chargeway
+  ports:
+  - name: http
+    port: 8083
+    targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: booking-service
+  namespace: chargeway
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: booking-service
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 65
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: booking-service
+  namespace: chargeway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: booking-service
+      app.kubernetes.io/part-of: chargeway
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: charging-service
+  namespace: chargeway
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: charging-service
+      app.kubernetes.io/part-of: chargeway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: charging-service
+        app.kubernetes.io/part-of: chargeway
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: charging-service
+            app.kubernetes.io/part-of: chargeway
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: charging-service
+            app.kubernetes.io/part-of: chargeway
+      containers:
+      - name: charging-service
+        image: apsanadevops/chargeway:chargeway-charging
+        ports:
+        - name: http
+          containerPort: 8084
+        envFrom:
+        - configMapRef:
+            name: chargeway-backend
+        resources:
+          requests:
+            cpu: 250m
+            memory: 384Mi
+          limits:
+            cpu: '1'
+            memory: 768Mi
+        readinessProbe:
+          httpGet:
+            path: /api/sessions/health
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+          timeoutSeconds: 2
+        startupProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60
+          timeoutSeconds: 2
+        livenessProbe:
+          tcpSocket:
+            port: http
+          periodSeconds: 10
+          failureThreshold: 5
+          timeoutSeconds: 2
+        volumeMounts:
+        - name: runtime-secrets
+          mountPath: /run/secrets
+          readOnly: true
+      volumes:
+      - name: runtime-secrets
+        projected:
+          sources:
+          - secret:
+              name: chargeway-db
+              items:
+              - key: db_password
+                path: db_password
+          - secret:
+              name: chargeway-app
+              items:
+              - key: jwt_secret
+                path: jwt_secret
+      initContainers:
+      - name: wait-for-upstream
+        image: apsanadevops/chargeway:chargeway-charging
+        command:
+        - sh
+        - -ec
+        - 'until wget -q -T 3 -O /dev/null http://user-service.chargeway.svc.cluster.local:8081/api/auth/health;
+          do echo "Waiting for user-service"; sleep 3; done
+
+          until wget -q -T 3 -O /dev/null http://booking-service.chargeway.svc.cluster.local:8083/api/bookings/health;
+          do echo "Waiting for booking-service"; sleep 3; done'
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: charging-service
+  namespace: chargeway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: charging-service
+    app.kubernetes.io/part-of: chargeway
+  ports:
+  - name: http
+    port: 8084
+    targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: charging-service
+  namespace: chargeway
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: charging-service
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 65
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: charging-service
+  namespace: chargeway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: charging-service
+      app.kubernetes.io/part-of: chargeway
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: chargeway
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+      app.kubernetes.io/part-of: chargeway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: frontend
+        app.kubernetes.io/part-of: chargeway
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: frontend
+            app.kubernetes.io/part-of: chargeway
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: frontend
+            app.kubernetes.io/part-of: chargeway
+      containers:
+      - name: frontend
+        image: apsanadevops/chargeway:chargeway-frontend
+        ports:
+        - name: http
+          containerPort: 80
+        envFrom:
+        - configMapRef:
+            name: chargeway-frontend
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        readinessProbe:
+          httpGet: &id001
+            path: /
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+          timeoutSeconds: 2
+        startupProbe:
+          httpGet: *id001
+          periodSeconds: 5
+          failureThreshold: 60
+          timeoutSeconds: 2
+        livenessProbe:
+          httpGet: *id001
+          periodSeconds: 10
+          failureThreshold: 5
+          timeoutSeconds: 2
+      initContainers:
+      - name: wait-for-upstream
+        image: apsanadevops/chargeway:chargeway-frontend
+        command:
+        - sh
+        - -ec
+        - 'until wget -q -T 3 -O /dev/null http://user-service.chargeway.svc.cluster.local:8081/api/auth/health;
+          do echo "Waiting for user-service"; sleep 3; done
+
+          until wget -q -T 3 -O /dev/null http://station-service.chargeway.svc.cluster.local:8082/api/stations/health;
+          do echo "Waiting for station-service"; sleep 3; done
+
+          until wget -q -T 3 -O /dev/null http://booking-service.chargeway.svc.cluster.local:8083/api/bookings/health;
+          do echo "Waiting for booking-service"; sleep 3; done
+
+          until wget -q -T 3 -O /dev/null http://charging-service.chargeway.svc.cluster.local:8084/api/sessions/health;
+          do echo "Waiting for charging-service"; sleep 3; done'
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: chargeway
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: chargeway
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
+    nodePort: 30080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: frontend
+  namespace: chargeway
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: frontend
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 65
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend
+  namespace: chargeway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+      app.kubernetes.io/part-of: chargeway
