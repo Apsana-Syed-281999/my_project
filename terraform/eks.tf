@@ -1,7 +1,7 @@
 resource "aws_eks_cluster" "chargeway" {
   name     = "chargeway-eks"
   role_arn = aws_iam_role.cluster.arn
-  version  = var.kubernetes_version
+  
 
   access_config {
     authentication_mode                         = "API"
