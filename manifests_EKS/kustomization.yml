@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- 00-namespace.yml
+- 10-resource-quota.yml
+- 20-configmaps.yml
+- 30-storageclass.yml
+- 40-sts-mysql.yml
+- 50-dply-applications.yml
+- 60-network-policies.yml
