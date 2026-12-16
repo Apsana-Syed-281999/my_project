@@ -10,7 +10,7 @@ output "chargeway" {
       ]
     ])
     alb_dns_name = aws_lb.chargeway.dns_name
-	app_security_group_id = aws_security_group.chargeway.id
+	
   }
 }
 
