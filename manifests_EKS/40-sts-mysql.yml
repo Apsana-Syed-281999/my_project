@@ -1,0 +1,117 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: chargeway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/part-of: chargeway
+  ports:
+  - name: mysql
+    port: 3306
+    targetPort: mysql
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-headless
+  namespace: chargeway
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/part-of: chargeway
+  ports:
+  - name: mysql
+    port: 3306
+    targetPort: mysql
+  clusterIP: None
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  namespace: chargeway
+spec:
+  replicas: 1
+  serviceName: mysql-headless
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mysql
+      app.kubernetes.io/part-of: chargeway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mysql
+        app.kubernetes.io/part-of: chargeway
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      containers:
+      - name: mysql
+        image: apsanadevops/chargeway:chargeway-mysql
+        ports:
+        - name: mysql
+          containerPort: 3306
+        envFrom:
+        - configMapRef:
+            name: chargeway-mysql
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: '2'
+            memory: 2Gi
+        startupProbe:
+          tcpSocket:
+            port: mysql
+          periodSeconds: 5
+          failureThreshold: 60
+          timeoutSeconds: 2
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -ec
+            - MYSQL_PWD="$(cat "$MYSQL_PASSWORD_FILE")" mysql --protocol=TCP --host=127.0.0.1 --user="$MYSQL_USER"
+              --database=chargeway_users --connect-timeout=2 --execute="SELECT 1" >/dev/null
+          periodSeconds: 10
+          failureThreshold: 3
+          timeoutSeconds: 4
+        livenessProbe:
+          tcpSocket:
+            port: mysql
+          periodSeconds: 10
+          failureThreshold: 6
+          timeoutSeconds: 2
+        volumeMounts:
+        - name: runtime-secrets
+          mountPath: /run/secrets
+          readOnly: true
+        - name: mysql-data
+          mountPath: /var/lib/mysql
+          subPath: data
+      volumes:
+      - name: runtime-secrets
+        projected:
+          sources:
+          - secret:
+              name: chargeway-db
+              items:
+              - key: db_root_password
+                path: db_root_password
+              - key: db_password
+                path: db_password
+  volumeClaimTemplates:
+  - metadata:
+      name: mysql-data
+    spec:
+      storageClassName: chargeway-ebs-gp3
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 20Gi
