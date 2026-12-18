@@ -139,6 +139,8 @@ pipeline {
                 trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging
                 trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend
                 '''
+            }
+        }    
                 
         stage("Docker Image Push"){
             steps{
