@@ -129,6 +129,17 @@ pipeline {
                 '''
             }
         }
+        stage("Scan Image"){
+            steps{
+                sh ''' 
+                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql
+                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:user
+                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:station
+                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:booking
+                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging
+                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend
+                '''
+                
         stage("Docker Image Push"){
             steps{
                 sh '''
