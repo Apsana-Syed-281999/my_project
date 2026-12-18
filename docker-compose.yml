@@ -97,7 +97,7 @@ services:
     restart: unless-stopped
     # No env_file: it has no secrets, and its defaults (service URLs) are in its Dockerfile.
     ports:
-      - "8080:80"            # the only port you need: http://localhost:8080
+      - "8085:80"            # the only port you need: http://localhost:8080
     depends_on:
       - user-service
       - station-service
