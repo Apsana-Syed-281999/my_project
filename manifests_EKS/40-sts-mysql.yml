@@ -51,7 +51,7 @@ spec:
       terminationGracePeriodSeconds: 60
       containers:
       - name: mysql
-        image: apsanadevops/chargeway:chargeway-mysql
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql
         ports:
         - name: mysql
           containerPort: 3306
