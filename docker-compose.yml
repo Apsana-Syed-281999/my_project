@@ -20,7 +20,7 @@
 services:
   # ---------- database ----------
   mysql:
-    image: apsanadevops/chargeway:chargeway-mysql
+    image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql
     container_name: mysql
     restart: unless-stopped
     env_file: ./env/mysql.env
@@ -34,7 +34,7 @@ services:
 
   # ---------- backend services ----------
   user-service:
-    image: apsanadevops/chargeway:chargeway-user
+    image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:user
     container_name: user-service
     restart: unless-stopped
     env_file: ./env/backend.env
@@ -47,7 +47,7 @@ services:
     networks: [frontend-net, backend-net]
 
   station-service:
-    image: apsanadevops/chargeway:chargeway-station
+    image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:station
     container_name: station-service
     restart: unless-stopped
     env_file: ./env/backend.env
@@ -60,7 +60,7 @@ services:
     networks: [frontend-net, backend-net]
 
   booking-service:
-    image: apsanadevops/chargeway:chargeway-booking
+    image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:booking
     container_name: booking-service
     restart: unless-stopped
     env_file: ./env/backend.env
@@ -75,7 +75,7 @@ services:
     networks: [frontend-net, backend-net]
 
   charging-service:
-    image: apsanadevops/chargeway:chargeway-charging
+    image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging
     container_name: charging-service
     restart: unless-stopped
     env_file: ./env/backend.env
@@ -92,7 +92,7 @@ services:
 
   # ---------- frontend ----------
   frontend:
-    image: apsanadevops/chargeway:chargeway-frontend
+    image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend
     container_name: frontend
     restart: unless-stopped
     # No env_file: it has no secrets, and its defaults (service URLs) are in its Dockerfile.
