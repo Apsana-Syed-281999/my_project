@@ -3,7 +3,7 @@ terraform {
 
   backend "s3" {
     bucket         = "apsana.2026"
-    key            = "chargeway/terraform.tfstate"
+    key            = "chargeway/vpc/terraform.tfstate"
     encrypt        = true
     use_lockfile   = true
     use_path_style = true
