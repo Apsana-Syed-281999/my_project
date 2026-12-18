@@ -51,6 +51,9 @@ pipeline {
                    }
                 }
                 stage("CQA - Backend"){
+                    environment{
+                        token = credentials('token')
+                    }
                     steps{
                         dir('backend'){
                              withSonarQubeEnv('mySonar') {
@@ -59,7 +62,7 @@ pipeline {
                                       org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
                                       -Dsonar.projectKey=Chargeway_Backend \
                                       -Dsonar.host.url="http://98.81.145.27:1111" \
-                                      -Dsonar.token="sqp_6655b91d14d617a2a3063d03b14d335d6304bc22" \
+                                      -Dsonar.token="$token" \
                                       -Dsonar.qualitygate.wait=true \
                                       -Dsonar.qualitygate.timeout=300
                                 '''
@@ -132,12 +135,12 @@ pipeline {
         stage("Scan Image"){
             steps{
                 sh ''' 
-                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql
-                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:user
-                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:station
-                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:booking
-                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging
-                trivy 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend
+                trivy image --severity HIGH,CRITICAL --exit-code 1 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql
+                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:user
+                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:station
+                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:booking
+                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging
+                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend
                 '''
             }
         }    
