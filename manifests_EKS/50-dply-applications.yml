@@ -208,7 +208,7 @@ spec:
             app.kubernetes.io/part-of: chargeway
       containers:
       - name: station-service
-        image: apsanadevops/chargeway:chargeway-station
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:station
         ports:
         - name: http
           containerPort: 8082
@@ -262,7 +262,7 @@ spec:
                 path: jwt_secret
       initContainers:
       - name: wait-for-mysql
-        image: apsanadevops/chargeway:chargeway-mysql
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql
         command:
         - sh
         - -ec
@@ -375,7 +375,7 @@ spec:
             app.kubernetes.io/part-of: chargeway
       containers:
       - name: booking-service
-        image: apsanadevops/chargeway:chargeway-booking
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:booking
         ports:
         - name: http
           containerPort: 8083
@@ -428,7 +428,7 @@ spec:
                 path: jwt_secret
       initContainers:
       - name: wait-for-upstream
-        image: apsanadevops/chargeway:chargeway-booking
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:booking
         command:
         - sh
         - -ec
@@ -538,7 +538,7 @@ spec:
             app.kubernetes.io/part-of: chargeway
       containers:
       - name: charging-service
-        image: apsanadevops/chargeway:chargeway-charging
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging
         ports:
         - name: http
           containerPort: 8084
@@ -591,7 +591,7 @@ spec:
                 path: jwt_secret
       initContainers:
       - name: wait-for-upstream
-        image: apsanadevops/chargeway:chargeway-charging
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging
         command:
         - sh
         - -ec
@@ -701,7 +701,7 @@ spec:
             app.kubernetes.io/part-of: chargeway
       containers:
       - name: frontend
-        image: apsanadevops/chargeway:chargeway-frontend
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend
         ports:
         - name: http
           containerPort: 80
@@ -734,7 +734,7 @@ spec:
           timeoutSeconds: 2
       initContainers:
       - name: wait-for-upstream
-        image: apsanadevops/chargeway:chargeway-frontend
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend
         command:
         - sh
         - -ec
