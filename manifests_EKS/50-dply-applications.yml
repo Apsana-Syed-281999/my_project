@@ -41,7 +41,7 @@ spec:
             app.kubernetes.io/part-of: chargeway
       containers:
       - name: user-service
-        image: apsanadevops/chargeway:chargeway-user
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:user
         ports:
         - name: http
           containerPort: 8081
@@ -95,7 +95,7 @@ spec:
                 path: jwt_secret
       initContainers:
       - name: wait-for-mysql
-        image: apsanadevops/chargeway:chargeway-mysql
+        image: 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql
         command:
         - sh
         - -ec
