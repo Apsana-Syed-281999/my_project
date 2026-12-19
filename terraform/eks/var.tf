@@ -14,10 +14,14 @@ variable "admin_cidr" {
   type        = string
 }
 
-
-
 variable "frontend_client_cidr" {
   description = "Trusted public IPv4 CIDR that may access the lab ALB (use your browser's public IPv4 plus /32)."
   type        = string
+}
+
+variable "rds_admin_password" {
+  type      = string
+  sensitive = true
+  ephemeral = true
 }
 
