@@ -124,7 +124,7 @@ pipeline {
             steps{
                 sh '''
                 repo=416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway
-                docker build -t "$repo:mysql "-f database/Dockerfile database
+                docker build -t "$repo:mysql"-f database/Dockerfile database
                 docker build -t "$repo:user" -f backend/user-service/Dockerfile backend
                 docker build -t "$repo:station" -f backend/station-service/Dockerfile backend
                 docker build -t "$repo:booking" -f backend/booking-service/Dockerfile backend
