@@ -24,13 +24,4 @@ data:
   BOOKING_SERVICE_URL: http://booking-service.chargeway.svc.cluster.local:8083
   CHARGING_SERVICE_URL: http://charging-service.chargeway.svc.cluster.local:8084
   DNS_RESOLVER: REPLACE_WITH_CLUSTER_DNS_IP
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: chargeway-mysql
-  namespace: chargeway
-data:
-  MYSQL_USER: chargeway
-  MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
-  MYSQL_PASSWORD_FILE: /run/secrets/db_password
+
