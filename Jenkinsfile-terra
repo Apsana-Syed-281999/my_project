@@ -1,0 +1,40 @@
+pipeline {
+    agent any
+    stages {
+        stage("Terraform code"){
+            steps{
+                git branch: 'main', url: 'https://github.com/Apsana-Syed-281999/my_project.git'
+            }
+        }
+        stage('VPC') {
+            steps {
+                dir('terraform/vpc') {
+					          sh 'terraform init'
+					          sh 'terraform plan -input=false -out=vpc.tfplan'
+                    input message: 'Review the VPC plan. Apply it?', ok: 'Apply VPC'
+                    sh 'terraform apply  -input=false vpc.tfplan'
+                }
+            }
+        }
+
+        stage('EKS and ALB') {
+            steps {
+                dir('terraform/eks') {
+                    sh '''
+                        vpc_id=$(terraform -chdir=./../vpc output -raw vpc_id)
+                        public_subnets=$(terraform -chdir=./../vpc output -json public_subnet_ids)
+                        private_subnets=$(terraform -chdir=./../vpc output -json private_subnet_ids)
+
+                        terraform init
+                        terraform plan -input=false -out=eks.tfplan \\
+                            -var="vpc_id=$vpc_id" \\
+                            -var="public_subnet_ids=$public_subnets" \\
+                            -var="private_subnet_ids=$private_subnets"
+                    '''
+                    input message: 'Review the EKS and ALB plan. Apply it?', ok: 'Apply EKS and ALB'
+                    sh 'terraform apply -input=false eks.tfplan'
+                }
+            }
+        }
+    }
+}
