@@ -33,7 +33,9 @@ resource "aws_db_instance" "chargeway" {
   multi_az               = false
 
   username                    = "dbadmin"
-  manage_master_user_password = true
+  manage_master_user_password = false
+  password_wo                 = var.rds_admin_password
+  password_wo_version         = 1
 
   backup_retention_period   = 1
   deletion_protection       = true
