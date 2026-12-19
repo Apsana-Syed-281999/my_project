@@ -4,7 +4,7 @@ metadata:
   name: chargeway-backend
   namespace: chargeway
 data:
-  DB_HOST: mysql.chargeway.svc.cluster.local
+  DB_HOST: chargeway-mysql.c0xqq8wcokn7.us-east-1.rds.amazonaws.com
   DB_PORT: '3306'
   DB_USERNAME: chargeway
   # Replace with the exact browser origin, using the ALB hostname from Terraform output.
