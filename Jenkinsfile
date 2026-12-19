@@ -123,24 +123,23 @@ pipeline {
         stage("Docker Build"){
             steps{
                 sh '''
-                docker build -t 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql -f database/Dockerfile database
-                docker build -t 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:user -f backend/user-service/Dockerfile backend
-                docker build -t 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:station -f backend/station-service/Dockerfile backend
-                docker build -t 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:booking -f backend/booking-service/Dockerfile backend
-                docker build -t 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging -f backend/charging-service/Dockerfile backend
-                docker build -t 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend -f frontend/Dockerfile frontend
+                repo=416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway
+                docker build -t "$repo:mysql "-f database/Dockerfile database
+                docker build -t "$repo:user" -f backend/user-service/Dockerfile backend
+                docker build -t "$repo:station" -f backend/station-service/Dockerfile backend
+                docker build -t "$repo:booking" -f backend/booking-service/Dockerfile backend
+                docker build -t "$repo:charging" -f backend/charging-service/Dockerfile backend
+                docker build -t "$repo:frontend" -f frontend/Dockerfile frontend
                 '''
             }
         }
         stage("Scan Image"){
             steps{
-                sh ''' 
-                trivy image --severity HIGH,CRITICAL --exit-code 1 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql
-                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:user
-                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:station
-                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:booking
-                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging
-                trivy image --severity HIGH,CRITICAL --exit-code 1  416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend
+                sh '''
+                    repo=416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway
+                    for tag in mysql user station booking charging frontend; do
+                        trivy image --severity HIGH,CRITICAL --exit-code 1 "$repo:$tag"
+                    done
                 '''
             }
         }    
@@ -148,12 +147,10 @@ pipeline {
         stage("Docker Image Push"){
             steps{
                 sh '''
-                docker push 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:mysql
-                docker push 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:user
-                docker push 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:station
-                docker push 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:booking
-                docker push 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:charging
-                docker push 416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway:frontend
+                    repo=416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway
+                    for tag in mysql user station booking charging frontend; do
+                         docker push "$repo:$tag"
+                    done
                 '''
             }
         }
