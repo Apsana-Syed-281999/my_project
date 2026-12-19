@@ -48,6 +48,11 @@ spec:
         envFrom:
         - configMapRef:
             name: chargeway-backend
+        env:
+        - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+          value: "3"
+        - name: SPRING_DATASOURCE_HIKARI_MINIMUMIDLE
+          value: "0"    
         resources:
           requests:
             cpu: 250m
@@ -215,6 +220,11 @@ spec:
         envFrom:
         - configMapRef:
             name: chargeway-backend
+        env:
+        - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+          value: "3"
+        - name: SPRING_DATASOURCE_HIKARI_MINIMUMIDLE
+          value: "0"    
         resources:
           requests:
             cpu: 250m
@@ -382,6 +392,11 @@ spec:
         envFrom:
         - configMapRef:
             name: chargeway-backend
+        env:
+        - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+          value: "3"
+        - name: SPRING_DATASOURCE_HIKARI_MINIMUMIDLE
+          value: "0"    
         resources:
           requests:
             cpu: 250m
@@ -545,6 +560,11 @@ spec:
         envFrom:
         - configMapRef:
             name: chargeway-backend
+        env:
+        - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+          value: "3"
+        - name: SPRING_DATASOURCE_HIKARI_MINIMUMIDLE
+          value: "0"    
         resources:
           requests:
             cpu: 250m
