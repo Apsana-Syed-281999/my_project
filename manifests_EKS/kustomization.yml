@@ -3,6 +3,6 @@ kind: Kustomization
 resources:
 - 10-resource-quota.yml
 - 20-configmaps.yml
-- 30-storageclass.yml
+- 30-storageClass.yml
 - 50-dply-applications.yml
 - 60-network-policies.yml
