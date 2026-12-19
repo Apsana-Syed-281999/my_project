@@ -41,7 +41,3 @@ resource "aws_db_instance" "chargeway" {
   final_snapshot_identifier = "chargeway-mysql-final"
 }
 
-output "rds_mysql_host" {
-  description = "Private MySQL hostname for the backend services"
-  value       = aws_db_instance.chargeway.address
-}
