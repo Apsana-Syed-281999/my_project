@@ -4,6 +4,9 @@ pipeline {
         maven 'myMaven'
         nodejs 'myNodeJS'
     }
+    environment {
+        repo = '416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway'
+    }
     stages{
         stage("Chargeway Source Code"){
             steps{
@@ -123,8 +126,7 @@ pipeline {
         stage("Docker Build"){
             steps{
                 sh '''
-                repo=416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway
-                docker build -t "$repo:mysql"-f database/Dockerfile database
+                docker build -t "$repo:mysql" -f database/Dockerfile database
                 docker build -t "$repo:user" -f backend/user-service/Dockerfile backend
                 docker build -t "$repo:station" -f backend/station-service/Dockerfile backend
                 docker build -t "$repo:booking" -f backend/booking-service/Dockerfile backend
@@ -136,7 +138,6 @@ pipeline {
         stage("Scan Image"){
             steps{
                 sh '''
-                    repo=416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway
                     for tag in mysql user station booking charging frontend; do
                         trivy image --severity HIGH,CRITICAL --exit-code 1 "$repo:$tag"
                     done
@@ -147,7 +148,6 @@ pipeline {
         stage("Docker Image Push"){
             steps{
                 sh '''
-                    repo=416283805230.dkr.ecr.us-east-1.amazonaws.com/chargeway
                     for tag in mysql user station booking charging frontend; do
                          docker push "$repo:$tag"
                     done
