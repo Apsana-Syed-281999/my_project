@@ -66,10 +66,10 @@ spec:
       port: 8081
   egress:
   - to:
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: mysql
-          app.kubernetes.io/part-of: chargeway
+    - ipBlock:
+        cidr: "10.0.11.0/24"
+    - ipBlock:
+        cidr: "10.0.12.0/24"
     ports:
     - protocol: TCP
       port: 3306
@@ -102,10 +102,10 @@ spec:
       port: 8082
   egress:
   - to:
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: mysql
-          app.kubernetes.io/part-of: chargeway
+    - ipBlock:
+        cidr: "10.0.11.0/24"
+    - ipBlock:
+        cidr: "10.0.12.0/24"
     ports:
     - protocol: TCP
       port: 3306
@@ -138,10 +138,10 @@ spec:
       port: 8083
   egress:
   - to:
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: mysql
-          app.kubernetes.io/part-of: chargeway
+    - ipBlock:
+        cidr: "10.0.11.0/24"
+    - ipBlock:
+        cidr: "10.0.12.0/24"
     ports:
     - protocol: TCP
       port: 3306
@@ -186,10 +186,10 @@ spec:
       port: 8084
   egress:
   - to:
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: mysql
-          app.kubernetes.io/part-of: chargeway
+    - ipBlock:
+        cidr: "10.0.11.0/24"
+    - ipBlock:
+        cidr: "10.0.12.0/24"
     ports:
     - protocol: TCP
       port: 3306
@@ -261,37 +261,3 @@ spec:
     ports:
     - protocol: TCP
       port: 8084
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-mysql
-  namespace: chargeway
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: mysql
-      app.kubernetes.io/part-of: chargeway
-  policyTypes:
-  - Ingress
-  ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: user-service
-          app.kubernetes.io/part-of: chargeway
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: station-service
-          app.kubernetes.io/part-of: chargeway
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: booking-service
-          app.kubernetes.io/part-of: chargeway
-    - podSelector:
-        matchLabels:
-          app.kubernetes.io/name: charging-service
-          app.kubernetes.io/part-of: chargeway
-    ports:
-    - protocol: TCP
-      port: 3306
