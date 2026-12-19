@@ -8,7 +8,7 @@ data:
   DB_PORT: '3306'
   DB_USERNAME: chargeway
   # Replace with the exact browser origin, using the ALB hostname from Terraform output.
-  CHARGEWAY_ALLOWED_ORIGINS: http://chargeway.example.invalid
+  CHARGEWAY_ALLOWED_ORIGINS: chargeway-alb-1209565402.us-east-1.elb.amazonaws.com
   USER_SERVICE_URL: http://user-service.chargeway.svc.cluster.local:8081
   STATION_SERVICE_URL: http://station-service.chargeway.svc.cluster.local:8082
   BOOKING_SERVICE_URL: http://booking-service.chargeway.svc.cluster.local:8083
