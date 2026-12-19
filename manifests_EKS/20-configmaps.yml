@@ -23,5 +23,5 @@ data:
   STATION_SERVICE_URL: http://station-service.chargeway.svc.cluster.local:8082
   BOOKING_SERVICE_URL: http://booking-service.chargeway.svc.cluster.local:8083
   CHARGING_SERVICE_URL: http://charging-service.chargeway.svc.cluster.local:8084
-  DNS_RESOLVER: REPLACE_WITH_CLUSTER_DNS_IP
+  DNS_RESOLVER: 172.20.0.10
 
