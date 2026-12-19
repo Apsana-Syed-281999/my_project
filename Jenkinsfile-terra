@@ -9,8 +9,8 @@ pipeline {
         stage('VPC') {
             steps {
                 dir('terraform/vpc') {
-					          sh 'terraform init'
-					          sh 'terraform plan -input=false -out=vpc.tfplan'
+					sh 'terraform init'
+					sh 'terraform plan -input=false -out=vpc.tfplan'
                     input message: 'Review the VPC plan. Apply it?', ok: 'Apply VPC'
                     sh 'terraform apply  -input=false vpc.tfplan'
                 }
@@ -18,6 +18,9 @@ pipeline {
         }
 
         stage('EKS and ALB') {
+            environment {
+                TF_VAR_rds_admin_password = credentials('chargeway-rds-admin-password')
+            }  
             steps {
                 dir('terraform/eks') {
                     sh '''
