@@ -35,7 +35,7 @@ resource "aws_db_instance" "chargeway" {
   username                    = "dbadmin"
   manage_master_user_password = true
 
-  backup_retention_period   = 7
+  backup_retention_period   = 1
   deletion_protection       = true
   skip_final_snapshot       = false
   final_snapshot_identifier = "chargeway-mysql-final"
