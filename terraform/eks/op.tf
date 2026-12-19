@@ -10,7 +10,7 @@ output "chargeway" {
       ]
     ])
     alb_dns_name = aws_lb.chargeway.dns_name
-	
+	rds_mysql_host = aws_db_instance.chargeway.address
   }
 }
 
